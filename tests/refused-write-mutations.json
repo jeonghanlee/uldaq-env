@@ -1,0 +1,36 @@
+{
+  "mutations": [
+    {
+      "id": "R1-tc-type-refusal-not-reported",
+      "file": "src/net/ai/AiETc32.cpp",
+      "old": "\tchanTcTypes[channel] = tcType;\n\n\t// A reply with a non-zero frame status means that the device did not store the table.\n\tunsigned char status = 0;\n\n\tdaqDev().queryCmd(CMD_TIN_CONFIG_W, chanTcTypes, sizeof(chanTcTypes), &status);\n\n\tif(status)",
+      "new": "\tchanTcTypes[channel] = tcType;\n\n\t// A reply with a non-zero frame status means that the device did not store the table.\n\tunsigned char status = 0;\n\n\tdaqDev().queryCmd(CMD_TIN_CONFIG_W, chanTcTypes, sizeof(chanTcTypes), &status);\n\n\tif(false)",
+      "intended": ["refused thermocouple type write returns ERR_DEV_NOT_READY", "second status value returns ERR_DEV_NOT_READY"],
+      "also": []
+    },
+    {
+      "id": "R2-chan-type-refusal-not-reported",
+      "file": "src/net/ai/AiETc32.cpp",
+      "old": "\telse\n\t\treturn;\n\n\t// A reply with a non-zero frame status means that the device did not store the table.\n\tunsigned char status = 0;\n\n\tdaqDev().queryCmd(CMD_TIN_CONFIG_W, chanTcTypes, sizeof(chanTcTypes), &status);\n\n\tif(status)",
+      "new": "\telse\n\t\treturn;\n\n\t// A reply with a non-zero frame status means that the device did not store the table.\n\tunsigned char status = 0;\n\n\tdaqDev().queryCmd(CMD_TIN_CONFIG_W, chanTcTypes, sizeof(chanTcTypes), &status);\n\n\tif(false)",
+      "intended": ["refused channel type write returns ERR_DEV_NOT_READY"],
+      "also": []
+    },
+    {
+      "id": "R3-tc-type-accepted-write-fails",
+      "file": "src/net/ai/AiETc32.cpp",
+      "old": "\tchanTcTypes[channel] = tcType;\n\n\t// A reply with a non-zero frame status means that the device did not store the table.\n\tunsigned char status = 0;\n\n\tdaqDev().queryCmd(CMD_TIN_CONFIG_W, chanTcTypes, sizeof(chanTcTypes), &status);\n\n\tif(status)",
+      "new": "\tchanTcTypes[channel] = tcType;\n\n\t// A reply with a non-zero frame status means that the device did not store the table.\n\tunsigned char status = 0;\n\n\tdaqDev().queryCmd(CMD_TIN_CONFIG_W, chanTcTypes, sizeof(chanTcTypes), &status);\n\n\tif(!status)",
+      "intended": ["accepted thermocouple type write", "write after a refusal is accepted"],
+      "also": ["refused thermocouple type write returns ERR_DEV_NOT_READY", "second status value returns ERR_DEV_NOT_READY"]
+    },
+    {
+      "id": "R4-chan-type-accepted-write-fails",
+      "file": "src/net/ai/AiETc32.cpp",
+      "old": "\telse\n\t\treturn;\n\n\t// A reply with a non-zero frame status means that the device did not store the table.\n\tunsigned char status = 0;\n\n\tdaqDev().queryCmd(CMD_TIN_CONFIG_W, chanTcTypes, sizeof(chanTcTypes), &status);\n\n\tif(status)",
+      "new": "\telse\n\t\treturn;\n\n\t// A reply with a non-zero frame status means that the device did not store the table.\n\tunsigned char status = 0;\n\n\tdaqDev().queryCmd(CMD_TIN_CONFIG_W, chanTcTypes, sizeof(chanTcTypes), &status);\n\n\tif(!status)",
+      "intended": ["accepted channel type write"],
+      "also": ["refused channel type write returns ERR_DEV_NOT_READY"]
+    }
+  ]
+}

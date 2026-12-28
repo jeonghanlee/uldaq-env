@@ -23,7 +23,8 @@ This repository helps to build the `uldaq` package and its customized applicatio
 The default source is ULDAQ 1.2.2, upstream commit
 `f87594f7db478adb736a7868859133c45b6ec6b7`. The required patch
 `1.2.2-net-timeout.p0.patch` reports EOF and incomplete response headers as
-errors and adds the network timeout configuration items described below. Its
+errors, adds the network timeout configuration items described below, and
+reports a thermocouple configuration write that a TC-32 refuses. Its
 filename uses `SRC_VERSION`, independently of the slash in `SRC_TAG=tags/v1.2.2`,
 and its paths are relative to the source root (`-p0`).
 
@@ -83,6 +84,20 @@ Reapply and rebuild after a revert. Do not install an earlier build after
 changing the source. The patch covers the selected 1.2.2 source; another
 `SRC_VERSION` requires its own compatible required patch. The inventory of the
 carried patch is `patch/README.md`.
+
+### Refused TC-32 type write
+
+A network TC-32 answers a thermocouple type table write that it does not store with
+a complete reply whose frame status is not 0. `ulAISetConfig()` with
+`AI_CFG_CHAN_TC_TYPE` or `AI_CFG_CHAN_TYPE` then returns `ERR_DEV_NOT_READY` (86), for
+every non-zero frame status, and the channel keeps the type it had. The connection
+stays established, and the caller can send the write again. A real unit refused
+writes sent a few milliseconds apart with frame status 3 and accepted the same
+writes sent 0.2 s apart.
+
+The frame status of every other command is not examined: the type table write
+that `ulConnectDaqDevice()` sends for a disabled channel, the other configuration
+writes of the TC-32, and the commands of the E-TC, the E-1608 and the E-DIO24.
 
 ## `uldaq` commands
 

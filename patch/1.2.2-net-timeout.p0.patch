@@ -375,6 +375,40 @@ index 1c02056..9da8954 100644
  	bool isDevSocketConnected() const;
  	virtual void closeDataSocketFromDevice() const;
  
+diff --git src/net/ai/AiETc32.cpp src/net/ai/AiETc32.cpp
+index 0dbdab3..5317433 100644
+--- src/net/ai/AiETc32.cpp
++++ src/net/ai/AiETc32.cpp
+@@ -370,7 +370,13 @@ void AiETc32::setCfg_ChanType(int channel, AiChanType chanType)
+ 	else
+ 		return;
+ 
+-	daqDev().queryCmd(CMD_TIN_CONFIG_W, chanTcTypes, sizeof(chanTcTypes));
++	// A reply with a non-zero frame status means that the device did not store the table.
++	unsigned char status = 0;
++
++	daqDev().queryCmd(CMD_TIN_CONFIG_W, chanTcTypes, sizeof(chanTcTypes), &status);
++
++	if(status)
++		throw UlException(ERR_DEV_NOT_READY);
+ }
+ 
+ AiChanType AiETc32::getCfg_ChanType(int channel) const
+@@ -401,7 +407,13 @@ void AiETc32::setCfg_ChanTcType(int channel, TcType tcType)
+ 
+ 	chanTcTypes[channel] = tcType;
+ 
+-	daqDev().queryCmd(CMD_TIN_CONFIG_W, chanTcTypes, sizeof(chanTcTypes));
++	// A reply with a non-zero frame status means that the device did not store the table.
++	unsigned char status = 0;
++
++	daqDev().queryCmd(CMD_TIN_CONFIG_W, chanTcTypes, sizeof(chanTcTypes), &status);
++
++	if(status)
++		throw UlException(ERR_DEV_NOT_READY);
+ }
+ 
+ TcType AiETc32::getCfg_ChanTcType(int channel) const
 diff --git src/ulc.cpp src/ulc.cpp
 index 288c12f..8a648de 100644
 --- src/ulc.cpp
@@ -406,7 +440,7 @@ index 288c12f..8a648de 100644
  			default:
  				error = ERR_BAD_CONFIG_ITEM;
 diff --git src/uldaq.h src/uldaq.h
-index 40c2744..8ec91a1 100644
+index 40c2744..5e99034 100644
 --- src/uldaq.h
 +++ src/uldaq.h
 @@ -1849,7 +1849,23 @@ typedef enum
@@ -434,3 +468,18 @@ index 40c2744..8ec91a1 100644
  
  }DevConfigItem;
  
+@@ -1972,10 +1988,12 @@ typedef enum
+ /** Use with ulAISetConfig() and ulAIGetConfig() to configure the AI subsystem. */
+ typedef enum
+ {
+-	/** The channel type of the specified channel. Set with #AiChanType. */
++	/** The channel type of the specified channel. Set with #AiChanType. A TC-32 that refuses the write
++	 * (a reply with a non-zero frame status) leaves the channel as it was, and the call returns #ERR_DEV_NOT_READY. */
+ 	AI_CFG_CHAN_TYPE = 1,
+ 
+-	/** The thermocouple type of the specified channel. Set with #TcType. */
++	/** The thermocouple type of the specified channel. Set with #TcType. A TC-32 that refuses the write
++	 * (a reply with a non-zero frame status) leaves the channel as it was, and the call returns #ERR_DEV_NOT_READY. */
+ 	AI_CFG_CHAN_TC_TYPE = 2,
+ 
+ #ifndef doxy_skip

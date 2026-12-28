@@ -128,6 +128,52 @@ Not covered: the TCP connect step (the fixture cannot drop the SYN packet separa
 the UDP queries), the connection code query as the step that ends the wait, USB devices,
 and real hardware.
 
+## Refused Write Test
+
+`test_refused_write.pl` checks the thermocouple configuration writes of a TC32 against an
+installed patched library. The library and the client calls are real; only the external
+TC32 endpoint is simulated, by `fixtures/TC32.pm`. A refusal is the status fault of the
+fixture: a complete checksummed reply with a non-zero frame status and no payload, the
+frame a real unit sent for a write that it did not store. Run the test when
+`src/net/ai/AiETc32.cpp` of the patch, the fixture, the client or the test changes. It
+needs a network namespace and is not part of the continuous-integration workflows.
+
+```bash
+perl tests/test_refused_write.pl --prefix /opt/uldaq --workspace /tmp/uldaq-refused-check
+```
+
+The prefix, the namespace, the requirements and the exit status are those of the timeout
+test; the client is `refused_write_client.cpp`.
+
+| Claim | Fault | Required result |
+| --- | --- | --- |
+| Accepted thermocouple type write | none | `AI_CFG_CHAN_TC_TYPE` returns `ERR_NO_ERROR` and the new type is read back |
+| Refused thermocouple type write | frame status 3 | `ERR_DEV_NOT_READY` |
+| Write after a refusal | none | `ERR_NO_ERROR` and the new type is read back |
+| Accepted channel type write | none | `AI_CFG_CHAN_TYPE` returns `ERR_NO_ERROR` and `AI_DISABLED` is read back |
+| Refused channel type write | frame status 3 | `ERR_DEV_NOT_READY` |
+| Second status value | frame status 2 | `ERR_DEV_NOT_READY` |
+
+Every refused case first records, in `exposure.tsv`, the reply frame that the fixture sent
+for the write. A case whose refusal did not reach the client, and a run in which the fixture
+records an unsupported request, is Incomplete. A run keeps `checks.tsv`, `client.txt`,
+`commands.txt`, `exposure.tsv`, `library.txt` (resolved library path and SHA-256), and
+`result.txt` in the workspace.
+
+`refused-write-mutations.json` lists four mutations of the patched `AiETc32.cpp` with the
+expected failing checks: the refusal not reported, and an accepted write reported as
+refused, each for the thermocouple type write and for the channel type write. Build the
+scratch copies with `build-mutants.py` of the test-framework skill on a built source tree
+and rebuild each copy. Install each copy into a prefix of its own with
+`make -C <copy> install-exec prefix=<prefix>` and
+`make -C <copy>/src install-includeHEADERS prefix=<prefix>`, and run the test with that
+prefix. A mutation counts only when the failing checks match the table and the source hash
+read by the build equals `mutated_sha256`. The series runs when the test, the client or the
+fixture changes.
+
+Not covered: the type table write at connect, the other configuration writes, the E-TC,
+and real hardware.
+
 ## Transport Verification Boundary
 
 The build suite does not establish TC32 recovery. That check uses the existing
