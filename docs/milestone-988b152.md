@@ -7,7 +7,7 @@ Canonical branch or ref: master
 Git upstream: origin/master
 Remote tracker: jeonghanlee/uldaq-env issues #1 to #8; no GitHub milestone
 
-Next session entry point: `docs/milestone-988b152.md`: M8 (issue #6) is in progress: its change is implemented and verified locally (M8 / T1 to T4). Publish it, record M8 / T5 and the closure of issue #6, and tell the measComp repository the commit. Then decide the priority and the scope of Backlog M4 (issue #8).
+Next session entry point: `docs/milestone-988b152.md`: M1 to M3 and M5 to M8 are complete. M8 is published in df3beb4 without a tag: decide the tag and the installation of the corrected library together with the change of the measComp check that M8 names. Then decide the priority and the scope of Backlog M4 (issue #8).
 
 ## Scope
 
@@ -28,7 +28,7 @@ Out of scope: EPICS-env vendor integration, measComp reconnect implementation, p
 | M5 | Make the network connection and command timeouts configurable | Milestone | Complete | No | M1 | Published in 0d9b592; the timeout checks, their mutations and the Linux CI passed; issue #3 closed on 2026-11-26; [detail](#m5---make-the-network-connection-and-command-timeouts-configurable) |
 | M6 | Add TC32 and E-TC alarm configuration writes | Milestone | Complete | No | D5 | Retired on 2026-11-26 without a change, because no alarm configuration write command is known; issue #4 closed as not planned; [detail](#m6---add-tc32-and-e-tc-alarm-configuration-writes) |
 | M7 | Bound the wait after a failed command | Milestone | Complete | No | M5 | Published in 5bf26d9 and tagged 1.2.2-2; the timeout checks, their mutations, the Linux CI and the check on a real E-TC passed; issue #5 closed on 2026-11-27; [detail](#m7---bound-the-wait-after-a-failed-command) |
-| M8 | E-TC factory calibration table write clears the wrong bit | Milestone | In progress | No | D6 | The corrected patch, its test and the documents are published, the Linux CI passes, and issue #6 is closed; [detail](#m8---e-tc-factory-calibration-table-write-clears-the-wrong-bit) |
+| M8 | E-TC factory calibration table write clears the wrong bit | Milestone | Complete | No | D6 | Published in df3beb4; the calibration table test, its mutations and the Linux CI passed; issue #6 body synchronized and closed on 2026-12-29; [detail](#m8---e-tc-factory-calibration-table-write-clears-the-wrong-bit) |
 
 ### Decisions
 
@@ -559,7 +559,7 @@ Last Compared: 2026-12-29T09:31Z (2026-12-29 01:31 PST); remote updated at 2026-
 Origin: 988b152 / M8
 Identity History: none
 GitHub Issue: #6, https://github.com/jeonghanlee/uldaq-env/issues/6
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -618,23 +618,25 @@ Superseded Plan Artifacts: none
 | T2 | 2026-12-29T09:58Z (2026-12-29 01:58 PST) | Debian 13; library built through the repository targets, run path `$ORIGIN/.` | Passed | Four of four checks passed; after the factory table write the factory table and the disabled open detection were read back, and the device held byte `01`. |
 | T3 | 2026-12-29T09:59Z (2026-12-29 01:59 PST) | Copies of the built source of T2, one rebuilt copy per row | Passed | The rows failed 1 and 2 checks, each set equal to its prediction, and each mutated source hash equalled the recorded one. |
 | T4 | 2026-12-29T10:06Z (2026-12-29 02:06 PST) | Debian 13 | Passed | 22 of 22 timeout checks and 6 of 6 refused-write checks against the library of T2; 210 of 210 build checks through the real make targets with the changed patch file. |
-| T5 | Not run | GitHub Actions | Pending | none |
+| T5 | 2026-12-29T10:45Z (2026-12-29 02:45 PST) | GitHub Actions, commit df3beb4d1911bed5511ec6c8e51aef5323e45628 | Passed | All seven workflows ended with success. Recheck with `gh run list --repo jeonghanlee/uldaq-env --commit df3beb4d1911bed5511ec6c8e51aef5323e45628`. |
 
 T1 to T4 were run for this implementation. The sources that the mutation tables of the timeout and refused-write tests change (`NetDaqDevice.cpp`, `ETc32.h`, `AiETc32.cpp`) are unchanged, so those series were not run again.
 
 ##### Closure Evidence
 
-- none
+- Published implementation: df3beb4d1911bed5511ec6c8e51aef5323e45628. 2026-12-29T10:27Z (2026-12-29 02:27 PST): origin/master was fetched and stood at that commit. No tag carries it; the tag and an installation of the corrected library are decided together with the change of the measComp check named above.
+- 2026-12-29: two document reviews of the changed text found no corrective finding.
+- 2026-12-29T11:15Z (2026-12-29 03:15 PST): issue #6 body synchronized with all three acceptance items checked and its byte value corrected to `01`; [closure comment](https://github.com/jeonghanlee/uldaq-env/issues/6#issuecomment-8183638769) published. Remote state verified as closed with reason completed.
 
 ##### GitHub Projection
 
 Title: E-TC factory calibration table write clears the wrong bit
 Labels: bug
 GitHub Milestone: none
-Observed State: open
+Observed State: closed
 Observed Labels: bug
 Observed Milestone: none
-Last Compared: 2026-12-29T10:06Z (2026-12-29 02:06 PST); remote updated at 2026-12-07T08:20:48Z. State is open, label is bug, assignee is jeonghanlee, and milestone is none. The remote body states "from `03` to `02` and not to `00`"; the corrected result is `01`, and the body is corrected when the issue is closed. Recheck with `gh issue view 6 --repo jeonghanlee/uldaq-env`.
+Last Compared: 2026-12-29T11:15Z (2026-12-29 03:15 PST); remote updated at 2026-12-29T11:15:32Z. State is closed with reason completed, label is bug, assignee is jeonghanlee, and milestone is none. Remote body and closure comment match the prepared content. Recheck with `gh issue view 6 --repo jeonghanlee/uldaq-env`.
 
 ## Backlog
 
