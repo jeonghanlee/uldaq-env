@@ -5,13 +5,13 @@ Milestone index: 988b152
 Canonical path: `docs/milestone-988b152.md`
 Canonical branch or ref: master
 Git upstream: origin/master
-Remote tracker: jeonghanlee/uldaq-env issues #1, #2, #7 and #8; issues #3, #4, #5 and #6 of that repository are not recorded in this document; no GitHub milestone
+Remote tracker: jeonghanlee/uldaq-env issues #1 to #8; no GitHub milestone
 
-Next session entry point: `docs/milestone-988b152.md`: M1, M2 and M3 are complete, and M3 is published as tag 1.2.2-3. Decide the priority and the scope of Backlog M4 (issue #8).
+Next session entry point: `docs/milestone-988b152.md`: M1, M2, M3, M5, M6 and M7 are complete, and M3 is published as tag 1.2.2-3. Decide the priority of Backlog M8 (issue #6) and the priority and the scope of Backlog M4 (issue #8).
 
 ## Scope
 
-Obtain ULDAQ 1.2.2, maintain the TCP receive correction in this repository, and distribute a verified source revision through the existing build and installation workflow. Preserve ordinary-user ownership when the installation prefix is writable and use elevated installation privileges only when required. Report to the caller a thermocouple type table write that a TC-32 refuses (M3); the writes whose refusal stays unreported are Backlog M4.
+Obtain ULDAQ 1.2.2, maintain the TCP receive correction in this repository, and distribute a verified source revision through the existing build and installation workflow. Preserve ordinary-user ownership when the installation prefix is writable and use elevated installation privileges only when required. Make the network timeouts configurable (M5) and bound the wait after a failed command (M7). Report to the caller a thermocouple type table write that a TC-32 refuses (M3); the writes whose refusal stays unreported are Backlog M4.
 
 Out of scope: EPICS-env vendor integration, measComp reconnect implementation, production IOC deployment, and hardware acceptance. The downstream recovery work is tracked in jeonghanlee/EPICS-env#120.
 
@@ -25,6 +25,9 @@ Out of scope: EPICS-env vendor integration, measComp reconnect implementation, p
 | M2 | Respect installation prefix permissions | Milestone | Complete | No | D2, G1 | Published fix and required CI satisfy acceptance; issue #1 body synchronized and closed on 2026-11-04; [detail](#m2---respect-installation-prefix-permissions) |
 | G1 | Authorize repository publication | External gate | Complete | No | | Commit and push authorized and completed on 2026-11-04; [detail](#g1---authorize-repository-publication) |
 | M3 | Report a refused TC-32 type write | Milestone | Complete | No | D3, D4 | Published in d359f98 and tagged 1.2.2-3; the refused-write test, its mutations, the Linux CI and the check on a real TC-32 passed; issue #7 body synchronized and closed on 2026-12-28; [detail](#m3---report-a-refused-tc-32-type-write) |
+| M5 | Make the network connection and command timeouts configurable | Milestone | Complete | No | M1 | Published in 0d9b592; the timeout checks, their mutations and the Linux CI passed; issue #3 closed on 2026-11-26; [detail](#m5---make-the-network-connection-and-command-timeouts-configurable) |
+| M6 | Add TC32 and E-TC alarm configuration writes | Milestone | Complete | No | D5 | Retired on 2026-11-26 without a change, because no alarm configuration write command is known; issue #4 closed as not planned; [detail](#m6---add-tc32-and-e-tc-alarm-configuration-writes) |
+| M7 | Bound the wait after a failed command | Milestone | Complete | No | M5 | Published in 5bf26d9 and tagged 1.2.2-2; the timeout checks, their mutations, the Linux CI and the check on a real E-TC passed; issue #5 closed on 2026-11-27; [detail](#m7---bound-the-wait-after-a-failed-command) |
 
 ### Decisions
 
@@ -34,6 +37,7 @@ Out of scope: EPICS-env vendor integration, measComp reconnect implementation, p
 | D2 | Resolve issues #1 and #2 through plan updates, implementation, and actual verification; keep GitHub milestone assignment empty. | 2026-11-04 |
 | D3 | Report a refused TC-32 type table write at the two configuration setters of the TC-32 only, as `ERR_DEV_NOT_READY` for any non-zero frame status, carried in the one existing patch file under its name; take the fixture fault from its original in measComp. | 2026-12-28 |
 | D4 | Tag the published change only after the check on a real TC-32 has passed; the lab installation for that check uses the commit. | 2026-12-28 |
+| D5 | Retire the alarm configuration write of the TC32 and the E-TC until the vendor's protocol documentation or the vendor confirms the write command and its payload. | 2026-11-26 |
 
 ### Milestone Details
 
@@ -328,6 +332,220 @@ Observed Labels: bug
 Observed Milestone: none
 Last Compared: 2026-12-29T08:49Z (2026-12-29 00:49 PST); remote updated at 2026-12-28T20:40:13Z. State is closed with reason completed, label is bug, assignee is jeonghanlee, and milestone is none. Remote body and closure comment match the prepared content. Recheck with `gh issue view 7 --repo jeonghanlee/uldaq-env`.
 
+#### M5 - Make the network connection and command timeouts configurable
+
+Origin: 988b152 / M5
+Identity History: none
+GitHub Issue: #3, https://github.com/jeonghanlee/uldaq-env/issues/3
+Status: Complete
+
+##### Summary
+
+The network connection and command timeouts of ULDAQ 1.2.2 are fixed at 3000 ms. A device that stops answering makes every command and every connection attempt wait the full time, and an application that polls several devices through one process cannot bound how long its calls block.
+
+The carried patch adds the device configuration items `DEV_CFG_NET_CONNECT_TIMEOUT` and `DEV_CFG_NET_COMMAND_TIMEOUT`, in milliseconds with a default of 3000, set with `ulDevSetConfig()` and read with `ulDevGetConfig()`. The steps of `ulConnectDaqDevice()` that establish the connection share one deadline taken from a monotonic clock. The change replaced the patch file `1.2.2-tcp-receive.p0.patch` by `1.2.2-net-timeout.p0.patch`, which carries both corrections.
+
+##### Scope
+
+- Add the two configuration items for network devices, keep 3000 ms as the default, and reject a value that is not positive with `ERR_BAD_CONFIG_VAL`.
+- Bound the connection steps by one deadline and apply the command timeout from the next command.
+- Check the items against the real patched library with only the device endpoint simulated, and document them.
+
+Out of scope: the broadcast discovery wait, USB device timeouts, TCP keepalive tuning, protocol changes, the wait after a failed command (M7), the alarm configuration writes (M6), a run of the timeout checks in the continuous-integration workflows, and protection of the device registry `DaqDeviceManager::mCreatedDevicesMap`.
+
+##### Completion Criteria
+
+- A configured connection timeout bounds the connection steps against a silent address, and a configured command timeout bounds a command to a device that stops answering, within the window of the kernel timer.
+- The values can be set before `ulConnectDaqDevice()`, are read back, stay when the same handle is connected again, and stay 3000 ms without configuration; values that are not positive or do not fit are rejected.
+- The existing patch, build and installation checks pass with the combined patch on the supported Linux targets.
+- The patch inventory and the configuration items are documented.
+
+##### Dependencies And Decisions
+
+- M1 supplies the patch that this change extends.
+- The measured effect that led to the change is recorded in jeonghanlee/measComp#11.
+
+##### Implementation Plan
+
+Plan Status: accepted
+Plan Acceptance: no acceptance record is kept in this repository; the change was implemented and published in 0d9b5923ec106de63ea9ecf1ef60791ca01b0cc8 on 2026-11-26.
+Implementation Authorization: no authorization record is kept in this repository; the published commit is the evidence.
+Superseded Plan Artifacts: none
+
+1. Add the configuration items and their storage to the device and network device classes.
+2. Take one deadline for the connection steps and apply the command timeout per command.
+3. Add the timeout test, its client, the TC32 fixture copy and the mutation table.
+4. Rename the patch file, update the build rules and documents, and publish.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Timeout items | Run `tests/test_timeout.pl` against the installed patched library, and its mutations of `NetDaqDevice.cpp`. | Linux network namespace; simulated TC32 endpoint | Defaults, set and read, rejected values and the connection and command bounds pass; each mutation fails its predicted checks. |
+| T2 | Build and installation | Run the build, ordinary-user and protected-prefix checks of `tests/test_build.bash` through the Linux workflows. | Debian 12 and 13, Ubuntu 24.04 and 26.04, Rocky Linux 8, 9 and 10 on GitHub Actions | Every workflow ends with success. |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | 2026-11-26 | Linux network namespace; simulated TC32 endpoint | Passed | Taken from the body of issue #3 and not run again for this record: 21 checks passed in eight runs, and five mutations of `NetDaqDevice.cpp` each failed the predicted checks. A 700 ms connection timeout ended at 706 to 735 ms, and the default connection steps at 3133 to 3256 ms, in six runs. |
+| T2 | 2026-11-26T08:39Z (2026-11-26 00:39 PST) | GitHub Actions, commit 0d9b5923ec106de63ea9ecf1ef60791ca01b0cc8 | Passed | All seven workflows ended with success; the body of issue #3 records 210 build checks, 21 ordinary-user checks and 14 protected-prefix checks. Recheck with `gh run list --repo jeonghanlee/uldaq-env --commit 0d9b5923ec106de63ea9ecf1ef60791ca01b0cc8`. |
+
+##### Closure Evidence
+
+- Published implementation: 0d9b5923ec106de63ea9ecf1ef60791ca01b0cc8 on origin/master.
+- 2026-11-26T09:10Z (2026-11-26 01:10 PST): issue #3 closed as completed with all seven acceptance items checked; [closure comment](https://github.com/jeonghanlee/uldaq-env/issues/3#issuecomment-7187525535).
+- This detail was written on 2026-12-29 from the issue, the commit and the workflow results; none of its checks was run again.
+
+##### GitHub Projection
+
+Title: Make the network connection and command timeouts configurable
+Labels: enhancement
+GitHub Milestone: none
+Observed State: closed
+Observed Labels: enhancement
+Observed Milestone: none
+Last Compared: 2026-12-29T09:31Z (2026-12-29 01:31 PST); remote updated at 2026-11-27T00:06:39Z. State is closed with reason completed, label is enhancement, assignee is jeonghanlee, and milestone is none. Recheck with `gh issue view 3 --repo jeonghanlee/uldaq-env`.
+
+#### M6 - Add TC32 and E-TC alarm configuration writes
+
+Origin: 988b152 / M6
+Identity History: none
+GitHub Issue: #4, https://github.com/jeonghanlee/uldaq-env/issues/4
+Status: Complete
+
+##### Summary
+
+ULDAQ 1.2.2 reads the alarm configuration of the network TC32 and E-TC and clears the alarm status, but it has no function that writes the alarm configuration. No alarm configuration write command is known: the library implements none, the user's guide of the TC-32 names the alarm modes without command codes, and the vendor's protocol documentation is not held. No known consumer of this library depends on the write. The work was retired without a change.
+
+##### Scope
+
+- Add an alarm configuration write and a matching read for the TC32 and the E-TC, based on the command that the vendor's protocol documentation defines.
+
+Out of scope: alarm features of other devices and the alarm status clearing that already exists.
+
+##### Completion Criteria
+
+- An application sets an alarm configuration on a network TC32 and on an E-TC and reads the same configuration back.
+- The protection of alarm bits against digital output writes follows the written configuration.
+- The patched library builds and its checks pass on the supported Linux targets, and the patch is documented.
+
+##### Dependencies And Decisions
+
+- D5 retires the work until the write command and its payload are confirmed.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Obtain the alarm configuration write command and its payload from the vendor's protocol documentation or the vendor.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Alarm configuration | Write an alarm configuration through the real patched library and read it back. | Network TC32 and E-TC, or their simulated endpoints | The configuration read back equals the one written. |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Network TC32 and E-TC, or their simulated endpoints | Waived | Retired by D5 on 2026-11-26; no change was made. |
+
+##### Closure Evidence
+
+- 2026-11-26: retired by D5. The waived check is T1; the three completion criteria were not met and no change was made.
+- 2026-11-26T21:45Z (2026-11-26 13:45 PST): issue #4 closed as not planned; [closure comment](https://github.com/jeonghanlee/uldaq-env/issues/4#issuecomment-7204033300). The issue is reopened when the vendor's protocol documentation or the vendor confirms the write command and its payload.
+
+##### GitHub Projection
+
+Title: Add TC32 and E-TC alarm configuration writes
+Labels: enhancement
+GitHub Milestone: none
+Observed State: closed
+Observed Labels: enhancement
+Observed Milestone: none
+Last Compared: 2026-12-29T09:31Z (2026-12-29 01:31 PST); remote updated at 2026-11-26T21:45:49Z. State is closed with reason not planned, label is enhancement, assignee is jeonghanlee, and milestone is none. Recheck with `gh issue view 4 --repo jeonghanlee/uldaq-env`.
+
+#### M7 - Bound the wait after a failed command
+
+Origin: 988b152 / M7
+Identity History: none
+GitHub Issue: #5, https://github.com/jeonghanlee/uldaq-env/issues/5
+Status: Complete
+
+##### Summary
+
+When the receive of a command fails, `NetDaqDevice::receiveFrame()` calls `isDevSocketConnected()`, which sends the connection code query and waits up to the connection timeout. A command to a device that no longer answers therefore waits for the command timeout and then for the whole connection timeout.
+
+The carried patch skips that query for the TC32 and the E-TC through the virtual function `NetDaqDevice::queriesStateAfterFailedCommand()`, which `ETc32` and `ETc` override to return false. A failed command of these devices ends after the command timeout with `ERR_DEV_NOT_CONNECTED` and no longer returns `ERR_NET_TIMEOUT`. The other network devices keep the query.
+
+##### Scope
+
+- Skip the connection state query after a failed command for the TC32 and the E-TC.
+- Check the wait against the real patched library with only the device endpoint simulated, and document the behavior and the devices it applies to.
+
+Out of scope: the configurable timeouts (M5), the connection state query of the other network devices, protection of the device registry, USB devices, and the broadcast discovery wait.
+
+##### Completion Criteria
+
+- A command of the TC32 to a device that stops answering ends after the command timeout with `ERR_DEV_NOT_CONNECTED`, within the window of the timeout checks.
+- The existing timeout and build checks pass on the supported Linux targets.
+- The behavior and the devices it applies to are documented.
+- An E-TC command ends the same way.
+
+##### Dependencies And Decisions
+
+- M5 supplies the configuration items that make the wait measurable.
+- The measured effect that led to the change is recorded in jeonghanlee/measComp#11.
+
+##### Implementation Plan
+
+Plan Status: accepted
+Plan Acceptance: no acceptance record is kept in this repository; the change was implemented and published in 5bf26d9a87095b2beb8ac6d981fe9db24dcf2a13 on 2026-11-26.
+Implementation Authorization: no authorization record is kept in this repository; the published commit is the evidence.
+Superseded Plan Artifacts: none
+
+1. Add the virtual function to `NetDaqDevice` and override it in `ETc32` and `ETc`.
+2. Extend the timeout test and its mutation table, regenerate the patch, and update the documents.
+3. Publish, and tag the result.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Failed command | Run `tests/test_timeout.pl` against the installed patched library, and the mutations of `tests/timeout-mutations.json`. | Linux network namespace; simulated TC32 endpoint | A silent command ends after the command timeout alone with `ERR_DEV_NOT_CONNECTED`; each mutation fails its predicted checks. |
+| T2 | Build and installation | Run the build, ordinary-user and protected-prefix checks of `tests/test_build.bash` through the Linux workflows. | Debian 12 and 13, Ubuntu 24.04 and 26.04, Rocky Linux 8, 9 and 10 on GitHub Actions | Every workflow ends with success. |
+| T3 | Real E-TC | Read one channel of a real E-TC in a loop and switch its power off. | Real E-TC; library built from 5bf26d9 | The first failed call returns `ERR_DEV_NOT_CONNECTED` after the command timeout alone. |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | 2026-11-26 | Linux network namespace; simulated TC32 endpoint | Passed | Taken from the body of issue #5 and not run again for this record: 22 checks passed in six runs, and six mutations each failed the predicted checks. With a 400 ms command timeout and a 600 ms connection timeout the silent command ended at 426 to 431 ms; before the change it ended at 1033 to 1039 ms. |
+| T2 | 2026-11-26T23:22Z (2026-11-26 15:22 PST) | GitHub Actions, commit 5bf26d9a87095b2beb8ac6d981fe9db24dcf2a13 | Passed | All seven workflows ended with success; the body of issue #5 records 210 build checks, 21 ordinary-user checks and 14 protected-prefix checks. Recheck with `gh run list --repo jeonghanlee/uldaq-env --commit 5bf26d9a87095b2beb8ac6d981fe9db24dcf2a13`. |
+| T3 | 2026-12-07 | Real E-TC; library built from 5bf26d9 | Passed | Taken from the [comment of 2026-12-08](https://github.com/jeonghanlee/uldaq-env/issues/5#issuecomment-7512104150) on issue #5 and not run for this record: the first failed call returned `ERR_DEV_NOT_CONNECTED` after 3.16 s with the default 3000 ms command timeout, with no second wait. |
+
+##### Closure Evidence
+
+- Published implementation: 5bf26d9a87095b2beb8ac6d981fe9db24dcf2a13 on origin/master, tagged 1.2.2-2 on 2026-11-27.
+- 2026-11-27T00:04Z (2026-11-26 16:04 PST): issue #5 closed as completed with all three acceptance items checked; [closure comment](https://github.com/jeonghanlee/uldaq-env/issues/5#issuecomment-7206152150).
+- 2026-12-07: T3 passed on a real E-TC; the issue stayed closed.
+- This detail was written on 2026-12-29 from the issue, the commit and the workflow results; none of its checks was run again.
+
+##### GitHub Projection
+
+Title: Bound the wait after a failed command
+Labels: bug
+GitHub Milestone: none
+Observed State: closed
+Observed Labels: bug
+Observed Milestone: none
+Last Compared: 2026-12-29T09:31Z (2026-12-29 01:31 PST); remote updated at 2026-12-08T09:16:53Z. State is closed with reason completed, label is bug, assignee is jeonghanlee, and milestone is none. Recheck with `gh issue view 5 --repo jeonghanlee/uldaq-env`.
+
 ## Backlog
 
 ### Work
@@ -335,6 +553,7 @@ Last Compared: 2026-12-29T08:49Z (2026-12-29 00:49 PST); remote updated at 2026-
 | ID | Work unit | Type | Status | Ready | Deps | Done when / Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
 | M4 | Check frame status of other TC-32 and E-TC writes | Milestone | Open | No | | Priority and scope decided by the owner; issue #8; [detail](#m4---check-frame-status-of-other-tc-32-and-e-tc-writes) |
+| M8 | E-TC factory calibration table write clears the wrong bit | Milestone | Open | No | | Priority decided by the owner; issue #6; [detail](#m8---e-tc-factory-calibration-table-write-clears-the-wrong-bit) |
 
 ### Backlog Details
 
@@ -402,3 +621,65 @@ Observed State: open
 Observed Labels: enhancement
 Observed Milestone: none
 Last Compared: 2026-12-29T08:49Z (2026-12-29 00:49 PST); remote updated at 2026-12-29T08:46:11Z. State is open, label is enhancement, assignee is jeonghanlee, and milestone is none. Recheck with `gh issue view 8 --repo jeonghanlee/uldaq-env`.
+
+#### M8 - E-TC factory calibration table write clears the wrong bit
+
+Origin: 988b152 / M8
+Identity History: none
+GitHub Issue: #6, https://github.com/jeonghanlee/uldaq-env/issues/6
+Status: Open
+
+##### Summary
+
+`AiETc::setCfg_CalTableType()` in ULDAQ 1.2.2 does not select the factory calibration table of the E-TC. For `AI_CTT_FACTORY` it clears the `otd` bit of the measurement configuration in place of the `cal` bit, so the field table stays selected and the `otd` bit is cleared. The TC-32 function `AiETc32::setCfg_CalTableType()` is separate and correct. The defect was found by reading the source; it has not been observed on a real E-TC.
+
+##### Scope
+
+- Carry a patch that assigns `config.cal = 0` in the `else` branch of `AiETc::setCfg_CalTableType()` in `src/net/ai/AiETc.cpp`.
+
+Out of scope: the TC-32 calibration table function and a reset of the `otd` bit.
+
+##### Completion Criteria
+
+- After `ulAISetConfig()` with `AI_CFG_CAL_TABLE_TYPE` and `AI_CTT_FACTORY` on an E-TC, `ulAIGetConfig()` returns `AI_CTT_FACTORY`, and the `otd` bit keeps the value it had before the call.
+- A check against the real patched library with a simulated E-TC fails without the change and passes with it, or the behavior is shown on a real E-TC.
+- The patch inventory documents the change, and the patch, build and installation checks pass on the supported Linux targets.
+
+##### Dependencies And Decisions
+
+- 2026-12-29: recorded as Open. Its priority is undecided.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Change the `else` branch of `AiETc::setCfg_CalTableType()` and regenerate the patch.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Calibration table | Write the field table and then the factory table through the real client call against the installed patched library, and read the table type and the measurement configuration back. | Linux network namespace; simulated E-TC endpoint | The factory table is read back and the `otd` bit is unchanged. |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Linux network namespace; simulated E-TC endpoint | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+Title: E-TC factory calibration table write clears the wrong bit
+Labels: bug
+GitHub Milestone: none
+Observed State: open
+Observed Labels: bug
+Observed Milestone: none
+Last Compared: 2026-12-29T09:31Z (2026-12-29 01:31 PST); remote updated at 2026-12-07T08:20:48Z. State is open, label is bug, assignee is jeonghanlee, and milestone is none. Recheck with `gh issue view 6 --repo jeonghanlee/uldaq-env`.
