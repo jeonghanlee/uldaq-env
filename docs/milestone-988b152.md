@@ -7,7 +7,7 @@ Canonical branch or ref: master
 Git upstream: origin/master
 Remote tracker: jeonghanlee/uldaq-env issues #1 to #8; no GitHub milestone
 
-Next session entry point: `docs/milestone-988b152.md`: M1 to M3 and M5 to M8 are complete. M8 is published in df3beb4 without a tag: decide the tag and the installation of the corrected library together with the change of the measComp check that M8 names. Then decide the priority and the scope of Backlog M4 (issue #8).
+Next session entry point: `docs/milestone-988b152.md`: M1 to M3 and M5 to M8 are complete, and M8 is published as tag 1.2.2-4. Decide the priority and the scope of Backlog M4 (issue #8).
 
 ## Scope
 
@@ -28,7 +28,7 @@ Out of scope: EPICS-env vendor integration, measComp reconnect implementation, p
 | M5 | Make the network connection and command timeouts configurable | Milestone | Complete | No | M1 | Published in 0d9b592; the timeout checks, their mutations and the Linux CI passed; issue #3 closed on 2026-11-26; [detail](#m5---make-the-network-connection-and-command-timeouts-configurable) |
 | M6 | Add TC32 and E-TC alarm configuration writes | Milestone | Complete | No | D5 | Retired on 2026-11-26 without a change, because no alarm configuration write command is known; issue #4 closed as not planned; [detail](#m6---add-tc32-and-e-tc-alarm-configuration-writes) |
 | M7 | Bound the wait after a failed command | Milestone | Complete | No | M5 | Published in 5bf26d9 and tagged 1.2.2-2; the timeout checks, their mutations, the Linux CI and the check on a real E-TC passed; issue #5 closed on 2026-11-27; [detail](#m7---bound-the-wait-after-a-failed-command) |
-| M8 | E-TC factory calibration table write clears the wrong bit | Milestone | Complete | No | D6 | Published in df3beb4; the calibration table test, its mutations and the Linux CI passed; issue #6 body synchronized and closed on 2026-12-29; [detail](#m8---e-tc-factory-calibration-table-write-clears-the-wrong-bit) |
+| M8 | E-TC factory calibration table write clears the wrong bit | Milestone | Complete | No | D6 | Published in df3beb4 and tagged 1.2.2-4; the calibration table test, its mutations, the Linux CI and the check on a real E-TC passed; issue #6 body synchronized and closed on 2026-12-29; [detail](#m8---e-tc-factory-calibration-table-write-clears-the-wrong-bit) |
 
 ### Decisions
 
@@ -573,7 +573,7 @@ The carried patch assigns `config.cal = 0` in the `else` branch of that function
 - Copy the E-TC fixture `tests/ETC.pm` of jeonghanlee/measComp as it is and record its origin.
 - Check the change against the real patched library with only the device endpoint simulated, and document it.
 
-Out of scope: the TC-32 calibration table function, a reset of the `otd` bit, and a run on a real E-TC.
+Out of scope: the TC-32 calibration table function and a reset of the `otd` bit.
 
 ##### Completion Criteria
 
@@ -585,7 +585,7 @@ Out of scope: the TC-32 calibration table function, a reset of the `otd` bit, an
 
 - D6 assigns the work and defines its form.
 - The fixture `tests/fixtures/ETC.pm` is a copy of `tests/ETC.pm` of jeonghanlee/measComp, branch site, at jeonghanlee/measComp@4f9b4111eb2916fa7ac45e7392acfebf2e6dd3ea; `tests/fixtures/ETC.pm.source` records the commit and the SHA-256. It inherits `tests/fixtures/TC32.pm`.
-- The check "known ULDAQ defect" in `exercise_etc_calibration()` of `tests/test_reconnect.pl` in jeonghanlee/measComp requires the defective byte `02` after the factory table write (read at jeonghanlee/measComp@767d0969c6fdad2fb224610b4801d5b2cfe71c83) and fails with the corrected library until that repository changes it. An installation of the corrected library is timed with that change.
+- The check "known ULDAQ defect" in `exercise_etc_calibration()` of `tests/test_reconnect.pl` in jeonghanlee/measComp required the defective byte `02` after the factory table write (read at jeonghanlee/measComp@767d0969c6fdad2fb224610b4801d5b2cfe71c83). jeonghanlee/measComp@7464cc8822dc0e5c24a1b91950e88caef10bad91 changed it to require `01`, so that revision needs a library built from df3beb4 or later, and an earlier revision fails that check with such a library.
 
 ##### Implementation Plan
 
@@ -609,6 +609,7 @@ Superseded Plan Artifacts: none
 | T3 | Mutation | Build the two rows of `tests/cal-table-mutations.json`, rebuild each copy, and run T2 against its library. | Same | Each row fails exactly its predicted checks, and the mutated source hash equals the recorded one. |
 | T4 | Existing checks | Run `tests/test_timeout.pl` and `tests/test_refused_write.pl` against the library of T2, and `tests/test_build.bash` in build mode. | Debian 13 | 22 timeout checks, 6 refused-write checks and 210 build checks pass, the patch cycle included. |
 | T5 | Linux CI | The Linux workflows of the published commit. | Debian 12 and 13, Ubuntu 24.04 and 26.04, Rocky Linux 8, 9 and 10 on GitHub Actions | Every workflow ends with success. |
+| T6 | Real device | Select the field table and then the factory table on a real E-TC. | Real E-TC; library built from df3beb4 | The factory table write changes the measurement configuration byte from `03` to `01`. |
 
 ##### Verification Results
 
@@ -619,14 +620,16 @@ Superseded Plan Artifacts: none
 | T3 | 2026-12-29T09:59Z (2026-12-29 01:59 PST) | Copies of the built source of T2, one rebuilt copy per row | Passed | The rows failed 1 and 2 checks, each set equal to its prediction, and each mutated source hash equalled the recorded one. |
 | T4 | 2026-12-29T10:06Z (2026-12-29 02:06 PST) | Debian 13 | Passed | 22 of 22 timeout checks and 6 of 6 refused-write checks against the library of T2; 210 of 210 build checks through the real make targets with the changed patch file. |
 | T5 | 2026-12-29T10:45Z (2026-12-29 02:45 PST) | GitHub Actions, commit df3beb4d1911bed5511ec6c8e51aef5323e45628 | Passed | All seven workflows ended with success. Recheck with `gh run list --repo jeonghanlee/uldaq-env --commit df3beb4d1911bed5511ec6c8e51aef5323e45628`. |
+| T6 | 2026-12-29 | Real E-TC; library built from df3beb4 | Passed | Run on a real E-TC outside this repository and reported to it, with the library built from df3beb4. The field table and then the factory table were selected; the factory table write changed the measurement configuration byte from `03` to `01`. |
 
 T1 to T4 were run for this implementation. The sources that the mutation tables of the timeout and refused-write tests change (`NetDaqDevice.cpp`, `ETc32.h`, `AiETc32.cpp`) are unchanged, so those series were not run again.
 
 ##### Closure Evidence
 
-- Published implementation: df3beb4d1911bed5511ec6c8e51aef5323e45628. 2026-12-29T10:27Z (2026-12-29 02:27 PST): origin/master was fetched and stood at that commit. No tag carries it; the tag and an installation of the corrected library are decided together with the change of the measComp check named above.
+- Published implementation: df3beb4d1911bed5511ec6c8e51aef5323e45628. 2026-12-29T10:27Z (2026-12-29 02:27 PST): origin/master was fetched and stood at that commit. Tagged 1.2.2-4 on 2026-12-29.
 - 2026-12-29: two document reviews of the changed text found no corrective finding.
 - 2026-12-29T11:15Z (2026-12-29 03:15 PST): issue #6 body synchronized with all three acceptance items checked and its byte value corrected to `01`; [closure comment](https://github.com/jeonghanlee/uldaq-env/issues/6#issuecomment-8183638769) published. Remote state verified as closed with reason completed.
+- 2026-12-29: T6 passed on a real E-TC.
 
 ##### GitHub Projection
 
