@@ -5,13 +5,13 @@ Milestone index: 988b152
 Canonical path: `docs/milestone-988b152.md`
 Canonical branch or ref: master
 Git upstream: origin/master
-Remote tracker: jeonghanlee/uldaq-env issues #1 and #2; no GitHub milestone
+Remote tracker: jeonghanlee/uldaq-env issues #1, #2, #7 and #8; issues #3, #4, #5 and #6 of that repository are not recorded in this document; no GitHub milestone
 
-Next session entry point: `docs/milestone-988b152.md`: M1 and M2 are complete, with issues #2 and #1 closed on 2026-11-04. Commit and publish the final verification and closure records under separate Git authority; version-tag placement is a separate follow-up.
+Next session entry point: `docs/milestone-988b152.md`: M1, M2 and M3 are complete, and M3 is published as tag 1.2.2-3. Decide the priority and the scope of Backlog M4 (issue #8).
 
 ## Scope
 
-Obtain ULDAQ 1.2.2, maintain the TCP receive correction in this repository, and distribute a verified source revision through the existing build and installation workflow. Preserve ordinary-user ownership when the installation prefix is writable and use elevated installation privileges only when required.
+Obtain ULDAQ 1.2.2, maintain the TCP receive correction in this repository, and distribute a verified source revision through the existing build and installation workflow. Preserve ordinary-user ownership when the installation prefix is writable and use elevated installation privileges only when required. Report to the caller a thermocouple type table write that a TC-32 refuses (M3); the writes whose refusal stays unreported are Backlog M4.
 
 Out of scope: EPICS-env vendor integration, measComp reconnect implementation, production IOC deployment, and hardware acceptance. The downstream recovery work is tracked in jeonghanlee/EPICS-env#120.
 
@@ -24,6 +24,7 @@ Out of scope: EPICS-env vendor integration, measComp reconnect implementation, p
 | M1 | Distribute ULDAQ 1.2.2 with the TCP receive fix | Milestone | Complete | No | D1, G1 | Published in 0320f5e; required CI and fresh-checkout distribution verification passed; issue #2 body synchronized and closed on 2026-11-04; [detail](#m1---distribute-uldaq-122-with-the-tcp-receive-fix) |
 | M2 | Respect installation prefix permissions | Milestone | Complete | No | D2, G1 | Published fix and required CI satisfy acceptance; issue #1 body synchronized and closed on 2026-11-04; [detail](#m2---respect-installation-prefix-permissions) |
 | G1 | Authorize repository publication | External gate | Complete | No | | Commit and push authorized and completed on 2026-11-04; [detail](#g1---authorize-repository-publication) |
+| M3 | Report a refused TC-32 type write | Milestone | Complete | No | D3, D4 | Published in d359f98 and tagged 1.2.2-3; the refused-write test, its mutations, the Linux CI and the check on a real TC-32 passed; issue #7 body synchronized and closed on 2026-12-28; [detail](#m3---report-a-refused-tc-32-type-write) |
 
 ### Decisions
 
@@ -31,6 +32,8 @@ Out of scope: EPICS-env vendor integration, measComp reconnect implementation, p
 | --- | --- | --- |
 | D1 | Obtain ULDAQ 1.2.2, apply and maintain the TCP receive fix in uldaq-env, and distribute the corrected library. | 2026-11-03 |
 | D2 | Resolve issues #1 and #2 through plan updates, implementation, and actual verification; keep GitHub milestone assignment empty. | 2026-11-04 |
+| D3 | Report a refused TC-32 type table write at the two configuration setters of the TC-32 only, as `ERR_DEV_NOT_READY` for any non-zero frame status, carried in the one existing patch file under its name; take the fixture fault from its original in measComp. | 2026-12-28 |
+| D4 | Tag the published change only after the check on a real TC-32 has passed; the lab installation for that check uses the commit. | 2026-12-28 |
 
 ### Milestone Details
 
@@ -235,13 +238,167 @@ The repository owner supplied separate commit and push authority on 2026-11-04. 
 
 - 2026-11-04: both authorized publications completed. The remote master reference was verified as c54a7e7d453ebe795ef2e7aadd7e56e69146eeb3 after the CI expansion push.
 
+#### M3 - Report a refused TC-32 type write
+
+Origin: 988b152 / M3
+Identity History: none
+GitHub Issue: #7, https://github.com/jeonghanlee/uldaq-env/issues/7
+Status: Complete
+
+##### Summary
+
+A network TC-32 answers a thermocouple type table write (`CMD_TIN_CONFIG_W`) that it does not store with a complete reply whose frame status is not 0. ULDAQ 1.2.2 ignores the frame status of that reply, so `ulAISetConfig()` returned `ERR_NO_ERROR` and the channel kept its old type. A real unit refused 10 to 16 of 32 writes that a plain client sent a few milliseconds apart, with frame status 3, and accepted the same writes sent 0.2 s apart.
+
+The carried patch examines the frame status of that write in `AiETc32::setCfg_ChanTcType()` and `AiETc32::setCfg_ChanType()` and throws `ERR_DEV_NOT_READY` (86) for any non-zero value. The change is in the one patch file `patch/1.2.2-net-timeout.p0.patch`, regenerated from the source at tag `v1.2.2`.
+
+##### Scope
+
+- Report a non-zero frame status of the type table write for `AI_CFG_CHAN_TC_TYPE` and `AI_CFG_CHAN_TYPE` of the TC-32 as `ERR_DEV_NOT_READY`.
+- Keep one patch file that carries this change and the existing changes.
+- Take the frame-status fault of the TC32 fixture from its original in jeonghanlee/measComp and copy the file again.
+- Check the change against the real patched library with only the device endpoint simulated, and document it.
+
+Out of scope: the type table write at connect (`AiETc32::enableAllChannels()`), the other configuration, digital and alarm writes of the TC-32, every write of the E-TC, the E-1608 and the E-DIO24, and what a client does after a refusal. The remaining writes of the TC-32 and the E-TC are recorded as M4.
+
+##### Completion Criteria
+
+- `ulAISetConfig()` with `AI_CFG_CHAN_TC_TYPE` and with `AI_CFG_CHAN_TYPE` returns `ERR_DEV_NOT_READY` when the TC-32 answers the write with a non-zero frame status, and `ERR_NO_ERROR` with the new value read back when the status is 0.
+- The check fails on the library without the change, and each of its assertions fails for a mutation of the changed code.
+- `patch/` holds one patch file, the patch cycle restores the source of tag `v1.2.2`, and the existing build and timeout checks pass.
+- `README.md`, `patch/README.md`, `tests/README.md` and the comments of `uldaq.h` describe the behavior.
+- A real TC-32 returns `ERR_DEV_NOT_READY` for the writes that it refuses.
+
+##### Dependencies And Decisions
+
+- D3 defines the scope, the error code and the patch form.
+- D4 places the tag after the check on a real TC-32.
+- The fixture `tests/fixtures/TC32.pm` is a copy of `tests/TC32.pm` of jeonghanlee/measComp, branch site, at jeonghanlee/measComp@ce962fdf41551aed9543a50d63d04445e5860087; `tests/fixtures/TC32.pm.source` records the commit and the SHA-256.
+
+##### Implementation Plan
+
+Plan Status: accepted
+Plan Acceptance: 2026-12-28, scope, error code, patch form, fixture route and test size accepted for implementation.
+Implementation Authorization: 2026-12-28, implement, verify and publish the change.
+Superseded Plan Artifacts: none
+
+1. Copy the fixture with the frame-status fault from jeonghanlee/measComp and record its origin.
+2. Write the refused-write test and its client, and see the refused cases fail on the library without the change.
+3. Change `AiETc32.cpp` and the comments of `uldaq.h`, and regenerate the one patch file from the source at tag `v1.2.2`.
+4. Run the patch cycle, the new test, its mutations, the timeout test and the build test.
+5. Document the behavior and the test, publish the change, and tag it after the check on a real TC-32.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Reproduction | Run `tests/test_refused_write.pl` against a library built from the source with the patch of 5bf26d9. | Debian 13; network namespace; simulated TC32 endpoint | The three refused writes return 0 and their checks fail; the three accepted-write checks pass. |
+| T2 | Refused write | Run `tests/test_refused_write.pl` against a library built from the source with the patch of d359f98. | Same | All six checks pass, and each refused case records the reply frame that the fixture sent. |
+| T3 | Mutation | Build the four rows of `tests/refused-write-mutations.json`, rebuild each copy, and run T2 against its library. | Same | Each row fails exactly its predicted checks, and the mutated source hash equals the recorded one. |
+| T4 | Existing checks | Run `tests/test_timeout.pl` against the library of T2, and `tests/test_build.bash` in build mode. | Debian 13 | 22 timeout checks and 210 build checks pass, the patch cycle included. |
+| T5 | Linux CI | The Linux workflows of the published commit. | Debian 12 and 13, Ubuntu 24.04 and 26.04, Rocky Linux 8, 9 and 10 on GitHub Actions | Every workflow ends with success. |
+| T6 | Real device | A plain ULDAQ client writes the type of 32 channels back to back to a real TC-32. | Real TC-32; library built from d359f98 with the repository's `init`, `conf`, `build` and `install` targets | Every write that the unit refuses returns `ERR_DEV_NOT_READY`. |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | 2026-12-28T09:47Z (2026-12-28 01:47 PST) | Debian 13; library SHA-256 63087c8f0d46dd58ab0017a9e9fb35696f34c1a5c057ddac668d647d3e2aa95d | Passed | The refused writes with frame status 3, 3 and 2 returned 0 and their three checks failed; the three accepted-write checks passed. |
+| T2 | 2026-12-28T09:49Z (2026-12-28 01:49 PST) | Debian 13; library SHA-256 061212be76ccbb6afc9e60c7b01400a019b117599552d056b28ee2b8d53b5ddc, configured by hand in a copy of the source, with run path `/.` in place of `$ORIGIN/.` | Passed | Six of six checks passed; the three refused writes returned 86, and the fixture's reply frames carried status 3, 3 and 2. |
+| T3 | 2026-12-28T09:49Z (2026-12-28 01:49 PST) | Same build method as T2, one rebuilt copy per row | Passed | The rows failed 2, 1, 4 and 2 checks, each set equal to its prediction, and each mutated source hash equalled the recorded one. |
+| T4 | 2026-12-28T09:57Z (2026-12-28 01:57 PST) | Debian 13 | Passed | 22 of 22 timeout checks against the library of T2; 210 of 210 build checks through the real make targets, with the patch file of d359f98. |
+| T5 | 2026-12-28T20:39Z (2026-12-28 12:39 PST) | GitHub Actions, commit d359f9834489e358f98a1a8e810077bd2324aa19 | Passed | All seven workflows ended with success. Recheck with `gh run list --repo jeonghanlee/uldaq-env --commit d359f9834489e358f98a1a8e810077bd2324aa19`. |
+| T6 | 2026-12-29 | Real TC-32; library built from d359f98 | Passed | Run outside this repository and reported to it. Of 210 type table writes that a plain ULDAQ client sent back to back, 59 were refused with frame status 3, and each of them returned `ERR_DEV_NOT_READY`. |
+
+T1 to T4 were run for this implementation. The libraries of T1 to T3, which the timeout test of T4 also used, were built in copies of the source outside the repository's make targets; the build test of T4 and the library of T6 used the make targets. Only frame status 3 was seen on the real device, so other non-zero values are covered by T2 alone.
+
+##### Closure Evidence
+
+- Published implementation: d359f9834489e358f98a1a8e810077bd2324aa19 on origin/master, tagged 1.2.2-3 on 2026-12-29.
+- 2026-12-28: one document review of the changed text found one corrective finding in `tests/README.md`; it was applied and the repeated review found none.
+- 2026-12-28T20:40Z (2026-12-28 12:40 PST): issue #7 body synchronized with all four acceptance items checked; [closure comment](https://github.com/jeonghanlee/uldaq-env/issues/7#issuecomment-8163638951) published. Remote state verified as closed with reason completed.
+- 2026-12-29: T6 passed on a real TC-32, which D4 required before the tag.
+
+##### GitHub Projection
+
+Title: Report a refused TC-32 type write
+Labels: bug
+GitHub Milestone: none
+Observed State: closed
+Observed Labels: bug
+Observed Milestone: none
+Last Compared: 2026-12-29T08:49Z (2026-12-29 00:49 PST); remote updated at 2026-12-28T20:40:13Z. State is closed with reason completed, label is bug, assignee is jeonghanlee, and milestone is none. Remote body and closure comment match the prepared content. Recheck with `gh issue view 7 --repo jeonghanlee/uldaq-env`.
+
 ## Backlog
 
 ### Work
 
 | ID | Work unit | Type | Status | Ready | Deps | Done when / Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
+| M4 | Check frame status of other TC-32 and E-TC writes | Milestone | Open | No | | Priority and scope decided by the owner; issue #8; [detail](#m4---check-frame-status-of-other-tc-32-and-e-tc-writes) |
 
 ### Backlog Details
 
-No unassigned work is recorded in this document.
+#### M4 - Check frame status of other TC-32 and E-TC writes
+
+Origin: 988b152 / M4
+Identity History: none
+GitHub Issue: #8, https://github.com/jeonghanlee/uldaq-env/issues/8
+Status: Open
+
+##### Summary
+
+After M3 the library reports a refused type table write of the TC-32 for `AI_CFG_CHAN_TC_TYPE` and `AI_CFG_CHAN_TYPE` only. Every other write of the TC-32 and every write of the E-TC calls `NetDaqDevice::queryCmd()` without a status pointer, so a unit that refuses one of them leaves the caller with `ERR_NO_ERROR` and a setting that the unit does not hold. No refusal of these writes has been observed.
+
+##### Scope
+
+- TC-32 at connect: the type table write of `AiETc32::enableAllChannels()` and `CMD_MEASURE_MODE_W` of `AiETc32::setMeasureMode()`, both inside the `try` block of `AiETc32::initialize()`.
+- TC-32 on request: `CMD_MEASURE_CONFIG_W` of `AiETc32::setCfg_OpenTcDetectionMode()`, `AiETc32::setCfg_CalTableType()` and `AiETc32::setCfg_RejectFreqType()`; `CMD_DOUT_W` of `DioETc32::dOut()` and `DioETc32::dBitOut()`; `CMD_ALARM_STATUS_W` of `DioETc32::dClearAlarm()`.
+- E-TC: the same functions of `AiETc`, the type table write included, and `DioETc::dClearAlarm()`.
+
+Out of scope: the E-1608 and the E-DIO24, for which no device or fixture is available, and what a client does after a refusal.
+
+##### Completion Criteria
+
+- For each write in scope it is recorded whether a non-zero frame status is reported to the caller or deliberately left unexamined, with the reason.
+- A write that is reported returns `ERR_DEV_NOT_READY`, and a check against the real patched library with only the device endpoint simulated shows it.
+- A refusal at connect does not skip the reading of the calibration dates.
+
+##### Dependencies And Decisions
+
+- 2026-12-29: recorded as Open. Its priority and the writes to include are undecided.
+- M3 supplies the error code and the test method.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Decide for each write in scope whether its frame status is reported.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Refused write | Refuse each reported write with the frame-status fault of the fixture and run the real client call against the installed patched library. | Linux network namespace; simulated device endpoint | The call returns `ERR_DEV_NOT_READY`, and an accepted write returns `ERR_NO_ERROR`. |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Linux network namespace; simulated device endpoint | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+Title: Check frame status of other TC-32/E-TC writes
+Labels: enhancement
+GitHub Milestone: none
+Observed State: open
+Observed Labels: enhancement
+Observed Milestone: none
+Last Compared: 2026-12-29T08:49Z (2026-12-29 00:49 PST); remote updated at 2026-12-29T08:46:11Z. State is open, label is enhancement, assignee is jeonghanlee, and milestone is none. Recheck with `gh issue view 8 --repo jeonghanlee/uldaq-env`.
