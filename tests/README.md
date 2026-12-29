@@ -174,6 +174,45 @@ fixture changes.
 Not covered: the type table write at connect, the other configuration writes, the E-TC,
 and real hardware.
 
+## Calibration Table Test
+
+`test_cal_table.pl` checks the calibration table selection of an E-TC against an installed
+patched library. The library and the client calls are real; only the external E-TC endpoint
+is simulated, by `fixtures/ETC.pm` (a copy of the measComp fixture, which inherits
+`fixtures/TC32.pm`; the origin commit and SHA-256 are in `fixtures/ETC.pm.source`). The
+fixture keeps the measurement configuration byte that the library writes: bit 0 disables the
+open thermocouple detection and bit 1 selects the field table. Run the test when
+`src/net/ai/AiETc.cpp` of the patch, the fixture, the client or the test changes. It needs a
+network namespace and is not part of the continuous-integration workflows.
+
+```bash
+perl tests/test_cal_table.pl --prefix /opt/uldaq --workspace /tmp/uldaq-cal-table-check
+```
+
+The prefix, the namespace, the requirements and the exit status are those of the timeout
+test; the client is `cal_table_client.cpp`.
+
+| Claim | Starting byte | Required result |
+| --- | --- | --- |
+| Field table write | `00` | `AI_CFG_CAL_TABLE_TYPE` returns `ERR_NO_ERROR` and `AI_CTT_FIELD` is read back |
+| Factory table write | `03`, placed in the fixture | `ERR_NO_ERROR` and `AI_CTT_FACTORY` is read back |
+| Open detection mode kept | same write | `AI_CFG_OTD_MODE` reads `OTD_DISABLED` after the write, as before it |
+| Byte in the device | same write | The fixture holds `01` |
+
+The byte `03` is placed in the fixture and both settings are read back before the factory
+table write; a run in which they do not read as set, and a run in which the fixture records
+an unsupported request, is Incomplete. A run keeps `checks.tsv`, `client.txt`,
+`commands.txt`, `library.txt` (resolved library path and SHA-256), and `result.txt` in the
+workspace.
+
+`cal-table-mutations.json` lists two mutations of the patched `AiETc.cpp` with the expected
+failing checks: the field table write that clears the field bit, and the factory table write
+that clears both bits. The three checks of the factory table write fail on ULDAQ 1.2.2
+without this change. Build, install and count the mutations as described for the refused
+write test; the series runs when the test, the client or the fixture changes.
+
+Not covered: the TC-32 calibration table function, and real hardware.
+
 ## Transport Verification Boundary
 
 The build suite does not establish TC32 recovery. That check uses the existing

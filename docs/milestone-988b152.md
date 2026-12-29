@@ -7,11 +7,11 @@ Canonical branch or ref: master
 Git upstream: origin/master
 Remote tracker: jeonghanlee/uldaq-env issues #1 to #8; no GitHub milestone
 
-Next session entry point: `docs/milestone-988b152.md`: M1, M2, M3, M5, M6 and M7 are complete, and M3 is published as tag 1.2.2-3. Decide the priority of Backlog M8 (issue #6) and the priority and the scope of Backlog M4 (issue #8).
+Next session entry point: `docs/milestone-988b152.md`: M8 (issue #6) is in progress: its change is implemented and verified locally (M8 / T1 to T4). Publish it, record M8 / T5 and the closure of issue #6, and tell the measComp repository the commit. Then decide the priority and the scope of Backlog M4 (issue #8).
 
 ## Scope
 
-Obtain ULDAQ 1.2.2, maintain the TCP receive correction in this repository, and distribute a verified source revision through the existing build and installation workflow. Preserve ordinary-user ownership when the installation prefix is writable and use elevated installation privileges only when required. Make the network timeouts configurable (M5) and bound the wait after a failed command (M7). Report to the caller a thermocouple type table write that a TC-32 refuses (M3); the writes whose refusal stays unreported are Backlog M4.
+Obtain ULDAQ 1.2.2, maintain the TCP receive correction in this repository, and distribute a verified source revision through the existing build and installation workflow. Preserve ordinary-user ownership when the installation prefix is writable and use elevated installation privileges only when required. Make the network timeouts configurable (M5) and bound the wait after a failed command (M7). Report to the caller a thermocouple type table write that a TC-32 refuses (M3) and correct the calibration table selection of the E-TC (M8); the writes whose refusal stays unreported are Backlog M4.
 
 Out of scope: EPICS-env vendor integration, measComp reconnect implementation, production IOC deployment, and hardware acceptance. The downstream recovery work is tracked in jeonghanlee/EPICS-env#120.
 
@@ -28,6 +28,7 @@ Out of scope: EPICS-env vendor integration, measComp reconnect implementation, p
 | M5 | Make the network connection and command timeouts configurable | Milestone | Complete | No | M1 | Published in 0d9b592; the timeout checks, their mutations and the Linux CI passed; issue #3 closed on 2026-11-26; [detail](#m5---make-the-network-connection-and-command-timeouts-configurable) |
 | M6 | Add TC32 and E-TC alarm configuration writes | Milestone | Complete | No | D5 | Retired on 2026-11-26 without a change, because no alarm configuration write command is known; issue #4 closed as not planned; [detail](#m6---add-tc32-and-e-tc-alarm-configuration-writes) |
 | M7 | Bound the wait after a failed command | Milestone | Complete | No | M5 | Published in 5bf26d9 and tagged 1.2.2-2; the timeout checks, their mutations, the Linux CI and the check on a real E-TC passed; issue #5 closed on 2026-11-27; [detail](#m7---bound-the-wait-after-a-failed-command) |
+| M8 | E-TC factory calibration table write clears the wrong bit | Milestone | In progress | No | D6 | The corrected patch, its test and the documents are published, the Linux CI passes, and issue #6 is closed; [detail](#m8---e-tc-factory-calibration-table-write-clears-the-wrong-bit) |
 
 ### Decisions
 
@@ -38,6 +39,13 @@ Out of scope: EPICS-env vendor integration, measComp reconnect implementation, p
 | D3 | Report a refused TC-32 type table write at the two configuration setters of the TC-32 only, as `ERR_DEV_NOT_READY` for any non-zero frame status, carried in the one existing patch file under its name; take the fixture fault from its original in measComp. | 2026-12-28 |
 | D4 | Tag the published change only after the check on a real TC-32 has passed; the lab installation for that check uses the commit. | 2026-12-28 |
 | D5 | Retire the alarm configuration write of the TC32 and the E-TC until the vendor's protocol documentation or the vendor confirms the write command and its payload. | 2026-11-26 |
+| D6 | Assign the E-TC calibration table correction to the milestone and implement it: one changed line carried in the existing patch file, a new test and client beside the existing ones, and the E-TC fixture copied from measComp as it is. | 2026-12-29 |
+
+### Assignment History
+
+| Work Identity | From Canonical | To Canonical | Target Commit | Authority Moved At |
+| --- | --- | --- | --- | --- |
+| 988b152 / M8 | master, `docs/milestone-988b152.md`, Backlog | master, `docs/milestone-988b152.md`, Milestone | this synchronization commit | this synchronization commit |
 
 ### Milestone Details
 
@@ -546,6 +554,88 @@ Observed Labels: bug
 Observed Milestone: none
 Last Compared: 2026-12-29T09:31Z (2026-12-29 01:31 PST); remote updated at 2026-12-08T09:16:53Z. State is closed with reason completed, label is bug, assignee is jeonghanlee, and milestone is none. Recheck with `gh issue view 5 --repo jeonghanlee/uldaq-env`.
 
+#### M8 - E-TC factory calibration table write clears the wrong bit
+
+Origin: 988b152 / M8
+Identity History: none
+GitHub Issue: #6, https://github.com/jeonghanlee/uldaq-env/issues/6
+Status: In progress
+
+##### Summary
+
+`AiETc::setCfg_CalTableType()` in ULDAQ 1.2.2 does not select the factory calibration table of the E-TC. For `AI_CTT_FACTORY` it clears the `otd` bit of the measurement configuration in place of the `cal` bit, so the field table stays selected and the `otd` bit is cleared. `TMEASURE_CFG` has `otd` as bit 0 and `cal` as bit 1: from the byte `03` the library writes `02`, and the correct result is `01`. The TC-32 function `AiETc32::setCfg_CalTableType()` is separate and correct. The defect was found by reading the source; it has not been observed on a real E-TC.
+
+The carried patch assigns `config.cal = 0` in the `else` branch of that function. The change is in the one patch file `patch/1.2.2-net-timeout.p0.patch`, regenerated from the source at tag `v1.2.2`.
+
+##### Scope
+
+- Carry a patch that assigns `config.cal = 0` in the `else` branch of `AiETc::setCfg_CalTableType()` in `src/net/ai/AiETc.cpp`.
+- Copy the E-TC fixture `tests/ETC.pm` of jeonghanlee/measComp as it is and record its origin.
+- Check the change against the real patched library with only the device endpoint simulated, and document it.
+
+Out of scope: the TC-32 calibration table function, a reset of the `otd` bit, and a run on a real E-TC.
+
+##### Completion Criteria
+
+- After `ulAISetConfig()` with `AI_CFG_CAL_TABLE_TYPE` and `AI_CTT_FACTORY` on an E-TC, `ulAIGetConfig()` returns `AI_CTT_FACTORY`, and the `otd` bit keeps the value it had before the call.
+- A check against the real patched library with a simulated E-TC fails without the change and passes with it.
+- The patch inventory documents the change, and the patch, build and installation checks pass on the supported Linux targets.
+
+##### Dependencies And Decisions
+
+- D6 assigns the work and defines its form.
+- The fixture `tests/fixtures/ETC.pm` is a copy of `tests/ETC.pm` of jeonghanlee/measComp, branch site, at jeonghanlee/measComp@4f9b4111eb2916fa7ac45e7392acfebf2e6dd3ea; `tests/fixtures/ETC.pm.source` records the commit and the SHA-256. It inherits `tests/fixtures/TC32.pm`.
+- The check "known ULDAQ defect" in `exercise_etc_calibration()` of `tests/test_reconnect.pl` in jeonghanlee/measComp requires the defective byte `02` after the factory table write (read at jeonghanlee/measComp@767d0969c6fdad2fb224610b4801d5b2cfe71c83) and fails with the corrected library until that repository changes it. An installation of the corrected library is timed with that change.
+
+##### Implementation Plan
+
+Plan Status: accepted
+Plan Acceptance: 2026-12-29, plan, test size and the place of the new test accepted for implementation.
+Implementation Authorization: 2026-12-29, implement and verify the change.
+Superseded Plan Artifacts: none
+
+1. Copy the E-TC fixture from jeonghanlee/measComp and record its origin.
+2. Write the calibration table test and its client, and see the factory table checks fail on the library without the change.
+3. Change `AiETc.cpp` and regenerate the one patch file from the source at tag `v1.2.2`.
+4. Run the patch cycle, the new test, its mutations, and the timeout, refused-write and build tests.
+5. Document the behavior and the test, and publish the change.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Reproduction | Run `tests/test_cal_table.pl` against a library built from the source with the patch of d359f98 through the repository's `init`, `conf`, `build` and `install` targets. | Debian 13; network namespace; simulated E-TC endpoint | The field table check passes; the three checks of the factory table write fail, with byte `02` in the device. |
+| T2 | Calibration table | Run `tests/test_cal_table.pl` against a library built the same way from the source with the changed patch. | Same | All four checks pass, with byte `01` in the device. |
+| T3 | Mutation | Build the two rows of `tests/cal-table-mutations.json`, rebuild each copy, and run T2 against its library. | Same | Each row fails exactly its predicted checks, and the mutated source hash equals the recorded one. |
+| T4 | Existing checks | Run `tests/test_timeout.pl` and `tests/test_refused_write.pl` against the library of T2, and `tests/test_build.bash` in build mode. | Debian 13 | 22 timeout checks, 6 refused-write checks and 210 build checks pass, the patch cycle included. |
+| T5 | Linux CI | The Linux workflows of the published commit. | Debian 12 and 13, Ubuntu 24.04 and 26.04, Rocky Linux 8, 9 and 10 on GitHub Actions | Every workflow ends with success. |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | 2026-12-29T09:57Z (2026-12-29 01:57 PST) | Debian 13; library built through the repository targets, run path `$ORIGIN/.` | Passed | The field table check passed. The factory table write returned no error, the field table and the enabled open detection were read back, and the device held byte `02`; its three checks failed. |
+| T2 | 2026-12-29T09:58Z (2026-12-29 01:58 PST) | Debian 13; library built through the repository targets, run path `$ORIGIN/.` | Passed | Four of four checks passed; after the factory table write the factory table and the disabled open detection were read back, and the device held byte `01`. |
+| T3 | 2026-12-29T09:59Z (2026-12-29 01:59 PST) | Copies of the built source of T2, one rebuilt copy per row | Passed | The rows failed 1 and 2 checks, each set equal to its prediction, and each mutated source hash equalled the recorded one. |
+| T4 | 2026-12-29T10:06Z (2026-12-29 02:06 PST) | Debian 13 | Passed | 22 of 22 timeout checks and 6 of 6 refused-write checks against the library of T2; 210 of 210 build checks through the real make targets with the changed patch file. |
+| T5 | Not run | GitHub Actions | Pending | none |
+
+T1 to T4 were run for this implementation. The sources that the mutation tables of the timeout and refused-write tests change (`NetDaqDevice.cpp`, `ETc32.h`, `AiETc32.cpp`) are unchanged, so those series were not run again.
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+Title: E-TC factory calibration table write clears the wrong bit
+Labels: bug
+GitHub Milestone: none
+Observed State: open
+Observed Labels: bug
+Observed Milestone: none
+Last Compared: 2026-12-29T10:06Z (2026-12-29 02:06 PST); remote updated at 2026-12-07T08:20:48Z. State is open, label is bug, assignee is jeonghanlee, and milestone is none. The remote body states "from `03` to `02` and not to `00`"; the corrected result is `01`, and the body is corrected when the issue is closed. Recheck with `gh issue view 6 --repo jeonghanlee/uldaq-env`.
+
 ## Backlog
 
 ### Work
@@ -553,7 +643,6 @@ Last Compared: 2026-12-29T09:31Z (2026-12-29 01:31 PST); remote updated at 2026-
 | ID | Work unit | Type | Status | Ready | Deps | Done when / Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
 | M4 | Check frame status of other TC-32 and E-TC writes | Milestone | Open | No | | Priority and scope decided by the owner; issue #8; [detail](#m4---check-frame-status-of-other-tc-32-and-e-tc-writes) |
-| M8 | E-TC factory calibration table write clears the wrong bit | Milestone | Open | No | | Priority decided by the owner; issue #6; [detail](#m8---e-tc-factory-calibration-table-write-clears-the-wrong-bit) |
 
 ### Backlog Details
 
@@ -621,65 +710,3 @@ Observed State: open
 Observed Labels: enhancement
 Observed Milestone: none
 Last Compared: 2026-12-29T08:49Z (2026-12-29 00:49 PST); remote updated at 2026-12-29T08:46:11Z. State is open, label is enhancement, assignee is jeonghanlee, and milestone is none. Recheck with `gh issue view 8 --repo jeonghanlee/uldaq-env`.
-
-#### M8 - E-TC factory calibration table write clears the wrong bit
-
-Origin: 988b152 / M8
-Identity History: none
-GitHub Issue: #6, https://github.com/jeonghanlee/uldaq-env/issues/6
-Status: Open
-
-##### Summary
-
-`AiETc::setCfg_CalTableType()` in ULDAQ 1.2.2 does not select the factory calibration table of the E-TC. For `AI_CTT_FACTORY` it clears the `otd` bit of the measurement configuration in place of the `cal` bit, so the field table stays selected and the `otd` bit is cleared. The TC-32 function `AiETc32::setCfg_CalTableType()` is separate and correct. The defect was found by reading the source; it has not been observed on a real E-TC.
-
-##### Scope
-
-- Carry a patch that assigns `config.cal = 0` in the `else` branch of `AiETc::setCfg_CalTableType()` in `src/net/ai/AiETc.cpp`.
-
-Out of scope: the TC-32 calibration table function and a reset of the `otd` bit.
-
-##### Completion Criteria
-
-- After `ulAISetConfig()` with `AI_CFG_CAL_TABLE_TYPE` and `AI_CTT_FACTORY` on an E-TC, `ulAIGetConfig()` returns `AI_CTT_FACTORY`, and the `otd` bit keeps the value it had before the call.
-- A check against the real patched library with a simulated E-TC fails without the change and passes with it, or the behavior is shown on a real E-TC.
-- The patch inventory documents the change, and the patch, build and installation checks pass on the supported Linux targets.
-
-##### Dependencies And Decisions
-
-- 2026-12-29: recorded as Open. Its priority is undecided.
-
-##### Implementation Plan
-
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
-Superseded Plan Artifacts: none
-
-1. Change the `else` branch of `AiETc::setCfg_CalTableType()` and regenerate the patch.
-
-##### Test Plan
-
-| Label | Layer | Method | Environment | Expected Result |
-| --- | --- | --- | --- | --- |
-| T1 | Calibration table | Write the field table and then the factory table through the real client call against the installed patched library, and read the table type and the measurement configuration back. | Linux network namespace; simulated E-TC endpoint | The factory table is read back and the `otd` bit is unchanged. |
-
-##### Verification Results
-
-| Label | Observed At | Environment | Result | Evidence |
-| --- | --- | --- | --- | --- |
-| T1 | Not run | Linux network namespace; simulated E-TC endpoint | Pending | none |
-
-##### Closure Evidence
-
-- none
-
-##### GitHub Projection
-
-Title: E-TC factory calibration table write clears the wrong bit
-Labels: bug
-GitHub Milestone: none
-Observed State: open
-Observed Labels: bug
-Observed Milestone: none
-Last Compared: 2026-12-29T09:31Z (2026-12-29 01:31 PST); remote updated at 2026-12-07T08:20:48Z. State is open, label is bug, assignee is jeonghanlee, and milestone is none. Recheck with `gh issue view 6 --repo jeonghanlee/uldaq-env`.

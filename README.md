@@ -23,8 +23,9 @@ This repository helps to build the `uldaq` package and its customized applicatio
 The default source is ULDAQ 1.2.2, upstream commit
 `f87594f7db478adb736a7868859133c45b6ec6b7`. The required patch
 `1.2.2-net-timeout.p0.patch` reports EOF and incomplete response headers as
-errors, adds the network timeout configuration items described below, and
-reports a thermocouple configuration write that a TC-32 refuses. Its
+errors, adds the network timeout configuration items described below, reports a
+thermocouple configuration write that a TC-32 refuses, and corrects the
+calibration table selection of the E-TC. Its
 filename uses `SRC_VERSION`, independently of the slash in `SRC_TAG=tags/v1.2.2`,
 and its paths are relative to the source root (`-p0`).
 
@@ -98,6 +99,14 @@ writes sent 0.2 s apart.
 The frame status of every other command is not examined: the type table write
 that `ulConnectDaqDevice()` sends for a disabled channel, the other configuration
 writes of the TC-32, and the commands of the E-TC, the E-1608 and the E-DIO24.
+
+### E-TC calibration table
+
+`ulAISetConfig()` with `AI_CFG_CAL_TABLE_TYPE` and `AI_CTT_FACTORY` selects the factory
+calibration table of an E-TC and leaves its open thermocouple detection mode as it
+was. ULDAQ 1.2.2 clears the open detection bit of the measurement configuration
+in place of the calibration bit for this value, so the field table stays selected
+and the open thermocouple detection is enabled. The TC-32 is not affected.
 
 ## `uldaq` commands
 

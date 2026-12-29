@@ -375,6 +375,19 @@ index 1c02056..9da8954 100644
  	bool isDevSocketConnected() const;
  	virtual void closeDataSocketFromDevice() const;
  
+diff --git src/net/ai/AiETc.cpp src/net/ai/AiETc.cpp
+index 51b4bc0..617b27c 100644
+--- src/net/ai/AiETc.cpp
++++ src/net/ai/AiETc.cpp
+@@ -351,7 +351,7 @@ void AiETc::setCfg_CalTableType(int dev, AiCalTableType calTableType)
+ 	if(calTableType == AI_CTT_FIELD)
+ 		config.cal = 1;
+ 	else
+-		config.otd = 0;
++		config.cal = 0;
+ 
+ 	daqDev().queryCmd(CMD_MEASURE_CONFIG_W, (unsigned char*)&config, sizeof(config));
+ }
 diff --git src/net/ai/AiETc32.cpp src/net/ai/AiETc32.cpp
 index 0dbdab3..5317433 100644
 --- src/net/ai/AiETc32.cpp

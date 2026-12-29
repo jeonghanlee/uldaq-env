@@ -1,0 +1,20 @@
+{
+  "mutations": [
+    {
+      "id": "C1-field-write-clears-field-bit",
+      "file": "src/net/ai/AiETc.cpp",
+      "old": "\tif(calTableType == AI_CTT_FIELD)\n\t\tconfig.cal = 1;",
+      "new": "\tif(calTableType == AI_CTT_FIELD)\n\t\tconfig.cal = 0;",
+      "intended": ["field table write selects the field table"],
+      "also": []
+    },
+    {
+      "id": "C2-factory-write-clears-both-bits",
+      "file": "src/net/ai/AiETc.cpp",
+      "old": "\telse\n\t\tconfig.cal = 0;",
+      "new": "\telse\n\t\tconfig.code = 0;",
+      "intended": ["factory table write keeps the open detection mode", "factory table write leaves byte 01 in the device"],
+      "also": []
+    }
+  ]
+}
