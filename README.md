@@ -233,3 +233,6 @@ Source commit, patch state, and the installed library hash identify this
 build. The upstream `UL_VERSION` string remains 1.2.0 in ULDAQ 1.2.2 and is
 not sufficient identity evidence. TC32 recovery additionally requires the
 reconnect-capable consumer driver tracked in jeonghanlee/EPICS-env#120.
+
+The observed results of the move to ULDAQ 1.2.2, taken on 2026-11-04, are recorded in
+[ULDAQ 1.2.2 Verification](docs/verification-uldaq-1.2.2.md).

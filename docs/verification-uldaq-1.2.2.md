@@ -13,10 +13,10 @@ The selected upstream is `mccdaq/uldaq`, tag `v1.2.2`, commit
 the EOF and incomplete-header error assignment in `NetDaqDevice::receiveFrame`.
 `UL_VERSION` remains 1.2.0 upstream and is not used to establish identity.
 
-The real suite in [tests/test_build.py](../tests/test_build.py) exercised
+The real suite in [tests/test_build.py](https://github.com/jeonghanlee/uldaq-env/blob/0320f5edecfaa16cf6ef75aaee122487f68aca12/tests/test_build.py) exercised
 source acquisition, exact apply/revert/reapply, invalid required patch inputs,
 direct builds, parallel `all` and `github`, and the real installers. The
-[case contract](../tests/README.md) defines the required observations.
+[case contract](https://github.com/jeonghanlee/uldaq-env/blob/0320f5edecfaa16cf6ef75aaee122487f68aca12/tests/README.md) defines the required observations.
 
 ## Local Container Results
 
