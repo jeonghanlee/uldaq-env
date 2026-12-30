@@ -56,6 +56,8 @@ ulDevSetConfig(handle, DEV_CFG_NET_COMMAND_TIMEOUT, 0, 500);
 ulConnectDaqDevice(handle);
 ```
 
+### Patch lifecycle
+
 `conf`, `debugconf`, `conf.rocky8`, and `conf.rocky10` apply the patch before
 configuration. `build` and `install` check that it is present in the source
 and stop if it is missing, reverted, or incompatible. The explicit lifecycle
@@ -222,6 +224,10 @@ CI covers Debian 12 and 13, Ubuntu 24.04 and 26.04, and Rocky Linux 8, 9,
 and 10, including ordinary-user and protected-prefix installations. Pushes
 and pull requests that change only Markdown files or files under `docs/`
 do not trigger these workflows.
+
+The [timeout](tests/README.md#timeout-test), [refused write](tests/README.md#refused-write-test)
+and [calibration table](tests/README.md#calibration-table-test) tests run the installed library
+against a simulated device. They need a network namespace, so they run locally and not in CI.
 
 Source commit, patch state, and the installed library hash identify this
 build. The upstream `UL_VERSION` string remains 1.2.0 in ULDAQ 1.2.2 and is

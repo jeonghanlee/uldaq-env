@@ -120,9 +120,11 @@ library path and SHA-256), and `result.txt` in the workspace.
 
 `timeout-mutations.json` lists six mutations of the patched `NetDaqDevice.cpp` and `ETc32.h` with the
 expected failing checks. Build the scratch copies with `build-mutants.py` of the
-test-framework skill on a built source tree, rebuild each copy, and run the test against
-its library; a mutation counts only when the failing checks match the table and the
-source hash read by the build equals `mutated_sha256`.
+test-framework skill on a built source tree and rebuild each copy. Install each copy into a prefix of its own with
+`make -C <copy> install-exec prefix=<prefix>` and
+`make -C <copy>/src install-includeHEADERS prefix=<prefix>`, and run the test with that
+prefix. A mutation counts only when the failing checks match the table and the source hash
+read by the build equals `mutated_sha256`.
 
 Not covered: the TCP connect step (the fixture cannot drop the SYN packet separately from
 the UDP queries), the connection code query as the step that ends the wait, USB devices,
@@ -162,14 +164,9 @@ records an unsupported request, is Incomplete. A run keeps `checks.tsv`, `client
 
 `refused-write-mutations.json` lists four mutations of the patched `AiETc32.cpp` with the
 expected failing checks: the refusal not reported, and an accepted write reported as
-refused, each for the thermocouple type write and for the channel type write. Build the
-scratch copies with `build-mutants.py` of the test-framework skill on a built source tree
-and rebuild each copy. Install each copy into a prefix of its own with
-`make -C <copy> install-exec prefix=<prefix>` and
-`make -C <copy>/src install-includeHEADERS prefix=<prefix>`, and run the test with that
-prefix. A mutation counts only when the failing checks match the table and the source hash
-read by the build equals `mutated_sha256`. The series runs when the test, the client or the
-fixture changes.
+refused, each for the thermocouple type write and for the channel type write. Build,
+install and count them as described for the timeout test; the series runs when the test,
+the client or the fixture changes.
 
 Not covered: the type table write at connect, the other configuration writes, the E-TC,
 and real hardware.
@@ -208,15 +205,15 @@ workspace.
 `cal-table-mutations.json` lists two mutations of the patched `AiETc.cpp` with the expected
 failing checks: the field table write that clears the field bit, and the factory table write
 that clears both bits. The three checks of the factory table write fail on ULDAQ 1.2.2
-without this change. Build, install and count the mutations as described for the refused
-write test; the series runs when the test, the client or the fixture changes.
+without this change. Build, install and count the mutations as described for the timeout
+test; the series runs when the test, the client or the fixture changes.
 
 Not covered: the TC-32 calibration table function, and real hardware.
 
 ## Transport Verification Boundary
 
 The build suite does not establish TC32 recovery. That check uses the existing
-measComp `tests/build_reconnect.py`, `tests/test_reconnect.py`, TC32 endpoint
+measComp `tests/build_reconnect.pl`, `tests/test_reconnect.pl`, TC32 endpoint
 fixture, and temperature record template with real EPICS Base 7.0.10 and asyn.
 Build the consumer against the installed ULDAQ headers and shared library,
 record its input hashes and loaded-library identity, and run original and
