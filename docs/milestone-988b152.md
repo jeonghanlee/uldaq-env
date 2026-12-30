@@ -7,11 +7,11 @@ Canonical branch or ref: master
 Git upstream: origin/master
 Remote tracker: jeonghanlee/uldaq-env issues #1 to #8; no GitHub milestone
 
-Next session entry point: `docs/milestone-988b152.md`: M1 to M3 and M5 to M8 are complete, and M8 is published as tag 1.2.2-4. Decide the priority and the scope of Backlog M4 (issue #8).
+Next session entry point: `docs/milestone-988b152.md`: every row is complete and M8 is published as tag 1.2.2-4; no work is open. New work is added to this document as a row and its detail.
 
 ## Scope
 
-Obtain ULDAQ 1.2.2, maintain the TCP receive correction in this repository, and distribute a verified source revision through the existing build and installation workflow. Preserve ordinary-user ownership when the installation prefix is writable and use elevated installation privileges only when required. Make the network timeouts configurable (M5) and bound the wait after a failed command (M7). Report to the caller a thermocouple type table write that a TC-32 refuses (M3) and correct the calibration table selection of the E-TC (M8); the writes whose refusal stays unreported are Backlog M4.
+Obtain ULDAQ 1.2.2, maintain the TCP receive correction in this repository, and distribute a verified source revision through the existing build and installation workflow. Preserve ordinary-user ownership when the installation prefix is writable and use elevated installation privileges only when required. Make the network timeouts configurable (M5) and bound the wait after a failed command (M7). Report to the caller a thermocouple type table write that a TC-32 refuses (M3) and correct the calibration table selection of the E-TC (M8); the writes whose refusal stays unreported are recorded in M4, which is retired.
 
 Out of scope: EPICS-env vendor integration, measComp reconnect implementation, production IOC deployment, and hardware acceptance. The downstream recovery work is tracked in jeonghanlee/EPICS-env#120.
 
@@ -40,6 +40,7 @@ Out of scope: EPICS-env vendor integration, measComp reconnect implementation, p
 | D4 | Tag the published change only after the check on a real TC-32 has passed; the lab installation for that check uses the commit. | 2026-12-28 |
 | D5 | Retire the alarm configuration write of the TC32 and the E-TC until the vendor's protocol documentation or the vendor confirms the write command and its payload. | 2026-11-26 |
 | D6 | Assign the E-TC calibration table correction to the milestone and implement it: one changed line carried in the existing patch file, a new test and client beside the existing ones, and the E-TC fixture copied from measComp as it is. | 2026-12-29 |
+| D7 | Retire the frame status check of the other TC-32 and E-TC writes until a unit is seen to refuse one of them. | 2026-12-30 |
 
 ### Assignment History
 
@@ -647,7 +648,7 @@ Last Compared: 2026-12-29T11:15Z (2026-12-29 03:15 PST); remote updated at 2026-
 
 | ID | Work unit | Type | Status | Ready | Deps | Done when / Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| M4 | Check frame status of other TC-32 and E-TC writes | Milestone | Open | No | | Priority and scope decided by the owner; issue #8; [detail](#m4---check-frame-status-of-other-tc-32-and-e-tc-writes) |
+| M4 | Check frame status of other TC-32 and E-TC writes | Milestone | Complete | No | D7 | Retired on 2026-12-30 without a change, because no refusal of these writes has been observed; issue #8 closed as not planned; [detail](#m4---check-frame-status-of-other-tc-32-and-e-tc-writes) |
 
 ### Backlog Details
 
@@ -656,7 +657,7 @@ Last Compared: 2026-12-29T11:15Z (2026-12-29 03:15 PST); remote updated at 2026-
 Origin: 988b152 / M4
 Identity History: none
 GitHub Issue: #8, https://github.com/jeonghanlee/uldaq-env/issues/8
-Status: Open
+Status: Complete
 
 ##### Summary
 
@@ -678,7 +679,7 @@ Out of scope: the E-1608 and the E-DIO24, for which no device or fixture is avai
 
 ##### Dependencies And Decisions
 
-- 2026-12-29: recorded as Open. Its priority and the writes to include are undecided.
+- D7 retires the work until a unit is seen to refuse one of these writes.
 - M3 supplies the error code and the test method.
 
 ##### Implementation Plan
@@ -700,18 +701,19 @@ Superseded Plan Artifacts: none
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | Not run | Linux network namespace; simulated device endpoint | Pending | none |
+| T1 | Not run | Linux network namespace; simulated device endpoint | Waived | Retired by D7 on 2026-12-30; no change was made. |
 
 ##### Closure Evidence
 
-- none
+- 2026-12-30 (2026-12-29 PST): retired by D7. The waived check is T1; the three completion criteria were not met and no change was made.
+- 2026-12-30T01:12Z (2026-12-29 17:12 PST): issue #8 closed as not planned; [closure comment](https://github.com/jeonghanlee/uldaq-env/issues/8#issuecomment-8205775684). The issue is reopened when a unit is seen to refuse one of these writes.
 
 ##### GitHub Projection
 
 Title: Check frame status of other TC-32/E-TC writes
 Labels: enhancement
 GitHub Milestone: none
-Observed State: open
+Observed State: closed
 Observed Labels: enhancement
 Observed Milestone: none
-Last Compared: 2026-12-29T08:49Z (2026-12-29 00:49 PST); remote updated at 2026-12-29T08:46:11Z. State is open, label is enhancement, assignee is jeonghanlee, and milestone is none. Recheck with `gh issue view 8 --repo jeonghanlee/uldaq-env`.
+Last Compared: 2026-12-30T01:12Z (2026-12-29 17:12 PST); remote updated at 2026-12-30T01:12:38Z. State is closed with reason not planned, label is enhancement, assignee is jeonghanlee, and milestone is none. Recheck with `gh issue view 8 --repo jeonghanlee/uldaq-env`.
